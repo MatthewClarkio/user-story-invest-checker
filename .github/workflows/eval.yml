@@ -1,0 +1,56 @@
+name: INVEST Checker eval
+
+# Baseline runs on every change to the agent, golden set or harness (free, offline).
+# LLM providers run only when triggered by hand, so API spend stays under your control.
+on:
+  push:
+    paths: ["agent/**", "golden/**", "harness/**", "promptfooconfig.yaml"]
+  pull_request:
+    paths: ["agent/**", "golden/**", "harness/**", "promptfooconfig.yaml"]
+  workflow_dispatch:
+    inputs:
+      providers:
+        description: "Provider label regex (e.g. baseline|claude|openai)"
+        default: "baseline|claude"
+      split:
+        description: "dev or test"
+        default: "test"
+      repeat:
+        description: "Repeats per story (stability)"
+        default: "3"
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    env:
+      PROMPTFOO_DISABLE_TELEMETRY: "1"
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+      PROVIDERS: ${{ github.event.inputs.providers || 'baseline' }}
+      SPLIT: ${{ github.event.inputs.split || 'test' }}
+      REPEAT: ${{ github.event.inputs.repeat || '2' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: pip install -r requirements.txt
+      - name: Check golden labels are internally consistent
+        run: python harness/rules_baseline.py --split dev && python harness/rules_baseline.py --split test
+      - run: python harness/build_tests.py
+      - name: Run eval
+        run: |
+          npx --yes promptfoo@0.128.0 eval -c promptfooconfig.yaml \
+            -t harness/generated/tests.$SPLIT.yaml \
+            --filter-providers "$PROVIDERS" --repeat $REPEAT --no-cache \
+            -o results/raw-$SPLIT.json || true
+      - name: Scorecard
+        run: |
+          python harness/scorecard.py results/raw-$SPLIT.json --split $SPLIT --out results/scorecard-$SPLIT.md
+          cat results/scorecard-$SPLIT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: results/

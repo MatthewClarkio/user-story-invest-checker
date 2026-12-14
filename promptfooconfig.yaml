@@ -1,0 +1,40 @@
+# INVEST Checker eval harness (promptfoo)
+#
+#   python harness/build_tests.py                        # golden YAML -> promptfoo tests
+#   npx promptfoo@0.128.0 eval -c promptfooconfig.yaml \
+#       --filter-providers "baseline|claude" --repeat 3 -o results/raw-dev.json
+#   python harness/scorecard.py results/raw-dev.json --split dev --misses
+#
+# Published numbers come from the held-out split only:
+#   ... eval -c promptfooconfig.yaml -t harness/generated/tests.test.yaml ...
+description: INVEST Story Checker - golden set eval
+
+prompts:
+  - id: file://harness/prompt.py:build
+    label: invest-checker-agent
+
+providers:
+  # No-LLM benchmark. Runs offline.
+  - id: file://harness/baseline_provider.py
+    label: rules-baseline
+
+  # Model IDs change often. Update these to current versions before a run.
+  - id: anthropic:messages:claude-sonnet-5-5
+    label: claude-sonnet
+    config: {temperature: 0, max_tokens: 4000}
+  - id: anthropic:messages:claude-haiku-5-5
+    label: claude-haiku
+    config: {temperature: 0, max_tokens: 4000}
+  - id: openai:chat:gpt-5
+    label: openai-gpt
+    config: {max_completion_tokens: 4000}
+  - id: google:gemini-2.5-pro
+    label: gemini-pro
+    config: {temperature: 0, maxOutputTokens: 4000}
+  - id: ollama:chat:llama3.1:8b
+    label: local-llama
+
+tests: file://harness/generated/tests.dev.yaml   # override with: -t harness/generated/tests.test.yaml
+
+evaluateOptions:
+  maxConcurrency: 4
