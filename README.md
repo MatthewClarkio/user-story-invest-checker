@@ -4,7 +4,7 @@ A downloadable agent that reviews agile user stories against the **INVEST** crit
 
 > **Use it in 30 seconds:** download [`agent/invest-checker.md`](agent/invest-checker.md), paste it into Claude, ChatGPT, Gemini or a local model as the system prompt (or the first message), then paste a user story.
 
-**Companion projects:** [moscow-prioritization-checker](https://github.com/MatthewClarkio/moscow-prioritization-checker) checks MoSCoW-prioritized backlogs, built on the same blueprint (named rules, golden set, model-agnostic eval harness).
+**Companion projects:** [moscow-prioritization-checker](https://github.com/MatthewClarkio/moscow-prioritization-checker) checks MoSCoW-prioritized backlogs, and [wsjf-prioritization-agents](https://github.com/MatthewClarkio/wsjf-prioritization-agents) ranks a backlog by WSJF with a multi-agent pipeline. All three follow the same blueprint: named rules, a golden set and a model-agnostic eval harness.
 
 ---
 
